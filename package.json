@@ -1,0 +1,13 @@
+{
+  "name": "farmdirect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FarmDirect — Farmer-to-Customer & Restaurant Direct Marketplace",
+  "scripts": {
+    "start": "npm --prefix server start",
+    "build": "npm --prefix client run build",
+    "render-build": "npm --prefix server ci --omit=dev && npm --prefix client ci --include=dev && npm --prefix client run build",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test"
+  }
+}

@@ -1,0 +1,58 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: farmdirect-mongo
+    restart: unless-stopped
+    volumes:
+      - farmdirect_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: farmdirect-api
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5001
+      MONGO_URI: mongodb://mongo:27017/farmdirect
+      USE_IN_MEMORY_DB_FALLBACK: "false"
+      CLIENT_URL: http://localhost:8080
+      JWT_SECRET: ${JWT_SECRET:-change_this_to_a_strong_secret_before_deploying}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      PLATFORM_COMMISSION_PERCENT: ${PLATFORM_COMMISSION_PERCENT:-5}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      ENABLE_WHATSAPP_NOTIFICATIONS: ${ENABLE_WHATSAPP_NOTIFICATIONS:-false}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-whatsapp:+14155238886}
+      TWILIO_SANDBOX_JOINED_NUMBERS: ${TWILIO_SANDBOX_JOINED_NUMBERS:-}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-60}
+      PAYMENT_RATE_LIMIT_MAX: ${PAYMENT_RATE_LIMIT_MAX:-50}
+    ports:
+      - "5001:5001"
+
+  web:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    container_name: farmdirect-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  farmdirect_mongo_data:
